@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance App Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-4 font-sans">
+
+    <nav class="mb-6 flex justify-center space-x-6">
+        <button onclick="showView('teacher')" class="text-blue-600 font-bold hover:underline">Teacher App</button>
+        <button onclick="showView('admin')" class="text-blue-600 font-bold hover:underline">Admin Dashboard</button>
+    </nav>
+
+    <div id="teacherView" class="max-w-md mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6 text-center">
+        <h2 class="text-2xl font-bold mb-2">Mark Attendance</h2>
+        <p class="text-gray-500 mb-6">You must be within 10 meters of the school.</p>
+        
+        <div class="mb-4 text-left">
+            <label class="block text-gray-700 text-sm font-bold mb-2" for="teacherName">
+                Full Name
+            </label>
+            <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                   id="teacherName" type="text" placeholder="e.g. John Doe">
+        </div>
+
+        <div class="mb-6 text-left">
+            <label class="block text-gray-700 text-sm font-bold mb-2">
+                Live Photo
+            </label>
+            <input type="file" accept="image/*" capture="user" id="cameraInput" 
+                   class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+        </div>
+        
+        <button onclick="submitAttendance()" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition">
+            Verify Location & Submit
+        </button>
+
+        <div id="teacherLiveLocation" class="hidden mt-4 p-3 bg-gray-50 border border-gray-200 rounded text-sm text-left shadow-inner">
+            <span class="font-bold text-gray-700">📍 Your GPS Coordinates:</span><br>
+            <span class="text-gray-600">Lat: <span id="displayTeacherLat" class="font-mono text-blue-600">...</span></span><br>
+            <span class="text-gray-600">Lng: <span id="displayTeacherLng" class="font-mono text-blue-600">...</span></span>
+        </div>
+        
+        <p id="statusMessage" class="mt-4 text-sm font-semibold"></p>
+    </div>
+
+    <div id="adminView" class="hidden max-w-5xl mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+            <h2 class="text-2xl font-bold">Live Attendance Log</h2>
+            
+            <div class="bg-blue-50 p-4 rounded-lg shadow-sm border border-blue-200 w-full md:w-96">
+                <p class="font-bold text-blue-800 mb-3 border-b border-blue-200 pb-1">Demo Geofence Settings</p>
+                
+                <button onclick="setSchoolToCurrentLocation()" class="w-full bg-blue-600 text-white px-3 py-2 rounded hover:bg-blue-700 text-sm font-bold mb-4 transition shadow">
+                    1. Set School to My Current GPS
+                </button>
+
+                <div class="relative flex py-2 items-center">
+                    <div class="flex-grow border-t border-blue-200"></div>
+                    <span class="flex-shrink-0 mx-2 text-blue-400 text-xs font-bold uppercase">OR</span>
+                    <div class="flex-grow border-t border-blue-200"></div>
+                </div>
+
+                <div class="mt-2">
+                    <p class="text-xs text-blue-700 mb-2 font-semibold">2. Enter Coordinates Manually (For Testing):</p>
+                    <div class="flex space-x-2 mb-2">
+                        <input type="number" id="manualLat" placeholder="Latitude" step="any" class="w-1/2 shadow-sm appearance-none border rounded py-1 px-2 text-gray-700 text-sm focus:outline-none focus:border-blue-500">
+                        <input type="number" id="manualLng" placeholder="Longitude" step="any" class="w-1/2 shadow-sm appearance-none border rounded py-1 px-2 text-gray-700 text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                    <button onclick="setSchoolManually()" class="w-full bg-white text-blue-700 border-2 border-blue-600 px-3 py-1.5 rounded hover:bg-blue-50 text-sm font-bold transition">
+                        Save Manual Location
+                    </button>
+                </div>
+
+                <div class="mt-4 p-3 bg-white border border-blue-200 rounded text-sm text-left shadow-inner">
+                    <span class="font-bold text-blue-800">🎯 Active School Target:</span><br>
+                    <span class="text-gray-600">Lat: <span id="displaySchoolLat" class="font-mono text-gray-800">Not Set</span></span><br>
+                    <span class="text-gray-600">Lng: <span id="displaySchoolLng" class="font-mono text-gray-800">Not Set</span></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto bg-white border rounded-lg">
+            <table class="min-w-full text-left text-sm font-light">
+                <thead class="border-b font-medium bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-4">Time</th>
+                        <th class="px-4 py-4">Name</th>
+                        <th class="px-4 py-4">Photo</th>
+                        <th class="px-4 py-4">Location (Lat, Lng)</th>
+                    </tr>
+                </thead>
+                <tbody id="attendanceTableBody">
+                    </tbody>
+            </table>
+        </div>
+        <button onclick="clearData()" class="mt-4 text-red-500 text-sm font-semibold hover:underline">Clear Demo Data</button>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'attendance_demo_data';
+        const RADIUS_LIMIT_METERS = 10; 
+
+        window.onload = function() {
+            updateAdminLocationDisplay();
+        };
+
+        function showView(view) {
+            document.getElementById('teacherView').style.display = view === 'teacher' ? 'block' : 'none';
+            document.getElementById('adminView').style.display = view === 'admin' ? 'block' : 'none';
+            document.getElementById('teacherLiveLocation').classList.add('hidden');
+            
+            if (view === 'admin') {
+                loadAdminData();
+                updateAdminLocationDisplay();
+            }
+        }
+
+        function updateAdminLocationDisplay() {
+            const lat = localStorage.getItem('school_lat');
+            const lng = localStorage.getItem('school_lng');
+            document.getElementById('displaySchoolLat').textContent = lat ? parseFloat(lat).toFixed(6) : "Not Set";
+            document.getElementById('displaySchoolLng').textContent = lng ? parseFloat(lng).toFixed(6) : "Not Set";
+        }
+
+        // --- MATH: The Haversine Formula ---
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371e3; 
+            const φ1 = lat1 * Math.PI/180;
+            const φ2 = lat2 * Math.PI/180;
+            const Δφ = (lat2-lat1) * Math.PI/180;
+            const Δλ = (lon2-lon1) * Math.PI/180;
+
+            const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+                      Math.cos(φ1) * Math.cos(φ2) *
+                      Math.sin(Δλ/2) * Math.sin(Δλ/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+            return Math.round(R * c); 
+        }
+
+        // --- MAIN ATTENDANCE LOGIC ---
+        function submitAttendance() {
+            const nameInput = document.getElementById('teacherName').value.trim();
+            const fileInput = document.getElementById('cameraInput');
+            
+            document.getElementById('teacherLiveLocation').classList.add('hidden');
+
+            if (!nameInput) { showStatus("Please enter your name.", "red"); return; }
+            if (fileInput.files.length === 0) { showStatus("Please take a photo first.", "red"); return; }
+
+            const schoolLat = localStorage.getItem('school_lat');
+            const schoolLng = localStorage.getItem('school_lng');
+            
+            if (!schoolLat || !schoolLng) {
+                showStatus("Error: School location not set. Go to Admin Dashboard to set it.", "red");
+                return;
+            }
+
+            showStatus("Verifying location...", "blue");
+
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        // 1. Fetch exact raw coordinates synchronously
+                        const teacherLat = position.coords.latitude;
+                        const teacherLng = position.coords.longitude;
+                        
+                        // 2. Instantly update the UI to show the coordinates
+                        document.getElementById('teacherLiveLocation').classList.remove('hidden');
+                        document.getElementById('displayTeacherLat').textContent = teacherLat.toFixed(6);
+                        document.getElementById('displayTeacherLng').textContent = teacherLng.toFixed(6);
+
+                        // 3. Immediately calculate distance using old proven logic
+                        const distance = calculateDistance(teacherLat, teacherLng, parseFloat(schoolLat), parseFloat(schoolLng));
+                        
+                        // 4. Pass or Fail
+                        if (distance > RADIUS_LIMIT_METERS) {
+                            showStatus(`Denied: You are ${distance} meters away. Must be within ${RADIUS_LIMIT_METERS}m.`, "red");
+                        } else {
+                            processAndSaveData(nameInput, fileInput.files[0], teacherLat, teacherLng);
+                        }
+                    },
+                    (error) => { showStatus("Error getting location. Please allow GPS access.", "red"); },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                );
+            } else {
+                showStatus("Geolocation is not supported by your browser.", "red");
+            }
+        }
+
+        // --- SAVE DATA ---
+        function processAndSaveData(name, file, lat, lng) {
+            const reader = new FileReader();
+            reader.onloadend = function() {
+                const base64Image = reader.result;
+                const timestamp = new Date().toLocaleString(); 
+
+                const newRecord = { name: name, timestamp: timestamp, lat: lat, lng: lng, image: base64Image };
+                
+                let existingData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+                existingData.push(newRecord);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(existingData));
+
+                showStatus(`Success! Attendance marked. Distance verified.`, "green");
+                
+                document.getElementById('teacherName').value = "";
+                document.getElementById('cameraInput').value = "";
+            }
+            reader.readAsDataURL(file);
+        }
+
+        // --- ADMIN FUNCTIONS ---
+        function loadAdminData() {
+            const tableBody = document.getElementById('attendanceTableBody');
+            tableBody.innerHTML = ""; 
+            
+            const data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            if (data.length === 0) {
+                tableBody.innerHTML = "<tr><td colspan='4' class='px-4 py-4 text-center text-gray-500'>No attendance records yet.</td></tr>";
+                return;
+            }
+
+            data.reverse().forEach(record => {
+                const row = document.createElement('tr');
+                row.className = "border-b hover:bg-gray-50";
+                
+                // Fixed Google Maps Link
+                row.innerHTML = `
+                    <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">${record.timestamp}</td>
+                    <td class="px-4 py-4 font-bold text-gray-800">${record.name}</td>
+                    <td class="px-4 py-4">
+                        <img src="${record.image}" alt="Selfie" class="h-12 w-12 object-cover rounded shadow border">
+                    </td>
+                    <td class="px-4 py-4 whitespace-nowrap text-sm text-blue-600">
+                        <a href="https://www.google.com/maps?q=${record.lat},${record.lng}" target="_blank" class="hover:underline font-mono">
+                            ${record.lat.toFixed(5)}, ${record.lng.toFixed(5)}
+                        </a>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        function setSchoolManually() {
+            const lat = document.getElementById('manualLat').value;
+            const lng = document.getElementById('manualLng').value;
+
+            if (!lat || !lng) { alert("Please enter both Latitude and Longitude."); return; }
+
+            localStorage.setItem('school_lat', lat);
+            localStorage.setItem('school_lng', lng);
+            
+            updateAdminLocationDisplay(); 
+            alert(`✅ Manual Location Saved!\n\nSchool is now set to:\nLatitude: ${lat}\nLongitude: ${lng}`);
+            
+            document.getElementById('manualLat').value = '';
+            document.getElementById('manualLng').value = '';
+        }
+
+        function setSchoolToCurrentLocation() {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    localStorage.setItem('school_lat', pos.coords.latitude);
+                    localStorage.setItem('school_lng', pos.coords.longitude);
+                    updateAdminLocationDisplay(); 
+                    alert("✅ Location Saved! School is set to your exact current GPS location.");
+                },
+                (err) => alert("Could not get location. Make sure GPS is enabled."),
+                { enableHighAccuracy: true }
+            );
+        }
+
+        function clearData() {
+            if(confirm("Delete all data?")) {
+                localStorage.removeItem(STORAGE_KEY);
+                loadAdminData();
+            }
+        }
+
+        function showStatus(msg, color) {
+            const statusMsg = document.getElementById('statusMessage');
+            statusMsg.textContent = msg;
+            statusMsg.className = `mt-4 text-sm font-bold text-${color}-600`;
+        }
+    </script>
+</body>
+</html>
