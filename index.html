@@ -3,119 +3,187 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Attendance App Demo</title>
+    <title>Attendance App</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Custom scrollbar for admin log */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
 </head>
-<body class="bg-gray-100 p-4 font-sans">
+<body class="bg-[#f0f2f5] font-sans text-gray-800 antialiased h-screen overflow-hidden flex flex-col">
 
-    <nav class="mb-6 flex justify-center space-x-6">
-        <button onclick="showView('teacher')" class="text-blue-600 font-bold hover:underline">Teacher App</button>
-        <button onclick="showView('admin')" class="text-blue-600 font-bold hover:underline">Admin Dashboard</button>
-    </nav>
+    <button onclick="toggleView()" id="viewSwitcherBtn" class="fixed bottom-24 right-4 z-50 bg-gray-900 text-white px-4 py-2 rounded-full shadow-lg font-bold text-xs opacity-70 hover:opacity-100 transition">
+        Switch to Admin 🔄
+    </button>
 
-    <div id="teacherView" class="max-w-md mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6 text-center">
-        <h2 class="text-2xl font-bold mb-2">Mark Attendance</h2>
-        <p class="text-gray-500 mb-6">You must be within 10 meters of the school.</p>
-        
-        <div class="mb-4 text-left">
-            <label class="block text-gray-700 text-sm font-bold mb-2" for="teacherName">
-                Full Name
-            </label>
-            <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
-                   id="teacherName" type="text" placeholder="e.g. John Doe">
-        </div>
+    <div id="teacherView" class="flex flex-col h-full h-full overflow-y-auto pb-20">
+        <header class="flex justify-between items-center p-4 bg-white border-b sticky top-0 z-40">
+            <div class="w-8"></div>
+            <h1 class="text-lg font-extrabold text-black">Teacher Attendance</h1>
+            <i class="fas fa-user-circle text-2xl text-black"></i>
+        </header>
 
-        <div class="mb-6 text-left">
-            <label class="block text-gray-700 text-sm font-bold mb-2">
-                Live Photo
-            </label>
-            <input type="file" accept="image/*" capture="user" id="cameraInput" 
-                   class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-        </div>
-        
-        <button onclick="submitAttendance()" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition">
-            Verify Location & Submit
-        </button>
-
-        <div id="teacherLiveLocation" class="hidden mt-4 p-3 bg-gray-50 border border-gray-200 rounded text-sm text-left shadow-inner">
-            <span class="font-bold text-gray-700">📍 Your GPS Coordinates:</span><br>
-            <span class="text-gray-600">Lat: <span id="displayTeacherLat" class="font-mono text-blue-600">...</span></span><br>
-            <span class="text-gray-600">Lng: <span id="displayTeacherLng" class="font-mono text-blue-600">...</span></span>
-        </div>
-        
-        <p id="statusMessage" class="mt-4 text-sm font-semibold"></p>
-    </div>
-
-    <div id="adminView" class="hidden max-w-5xl mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6">
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-            <h2 class="text-2xl font-bold">Live Attendance Log</h2>
-            
-            <div class="bg-blue-50 p-4 rounded-lg shadow-sm border border-blue-200 w-full md:w-96">
-                <p class="font-bold text-blue-800 mb-3 border-b border-blue-200 pb-1">Demo Geofence Settings</p>
+        <div class="p-4 flex-grow flex justify-center items-start">
+            <div class="bg-white w-full max-w-md rounded-[2rem] shadow-sm p-6 relative">
+                <h2 class="text-[1.35rem] font-extrabold text-center mb-6 text-black">Mark Your Attendance</h2>
                 
-                <button onclick="setSchoolToCurrentLocation()" class="w-full bg-blue-600 text-white px-3 py-2 rounded hover:bg-blue-700 text-sm font-bold mb-4 transition shadow">
-                    1. Set School to My Current GPS
-                </button>
-
-                <div class="relative flex py-2 items-center">
-                    <div class="flex-grow border-t border-blue-200"></div>
-                    <span class="flex-shrink-0 mx-2 text-blue-400 text-xs font-bold uppercase">OR</span>
-                    <div class="flex-grow border-t border-blue-200"></div>
-                </div>
-
-                <div class="mt-2">
-                    <p class="text-xs text-blue-700 mb-2 font-semibold">2. Enter Coordinates Manually (For Testing):</p>
-                    <div class="flex space-x-2 mb-2">
-                        <input type="number" id="manualLat" placeholder="Latitude" step="any" class="w-1/2 shadow-sm appearance-none border rounded py-1 px-2 text-gray-700 text-sm focus:outline-none focus:border-blue-500">
-                        <input type="number" id="manualLng" placeholder="Longitude" step="any" class="w-1/2 shadow-sm appearance-none border rounded py-1 px-2 text-gray-700 text-sm focus:outline-none focus:border-blue-500">
+                <div class="mb-5">
+                    <label class="block text-black font-bold mb-2 text-sm" for="teacherName">Step 1: Your Name</label>
+                    <div class="relative">
+                        <input id="teacherName" type="text" placeholder="e.g. Sarah Johnson" 
+                               class="w-full bg-[#f3f4f6] text-gray-700 rounded-xl py-3 px-4 outline-none focus:ring-2 focus:ring-blue-500 font-medium">
+                        <i class="fas fa-check absolute right-4 top-4 text-gray-400"></i>
                     </div>
-                    <button onclick="setSchoolManually()" class="w-full bg-white text-blue-700 border-2 border-blue-600 px-3 py-1.5 rounded hover:bg-blue-50 text-sm font-bold transition">
-                        Save Manual Location
-                    </button>
                 </div>
 
-                <div class="mt-4 p-3 bg-white border border-blue-200 rounded text-sm text-left shadow-inner">
-                    <span class="font-bold text-blue-800">🎯 Active School Target:</span><br>
-                    <span class="text-gray-600">Lat: <span id="displaySchoolLat" class="font-mono text-gray-800">Not Set</span></span><br>
-                    <span class="text-gray-600">Lng: <span id="displaySchoolLng" class="font-mono text-gray-800">Not Set</span></span>
+                <div class="mb-5 text-center">
+                    <label class="block text-black font-bold mb-3 text-sm text-left">Step 2: Live Photo</label>
+                    
+                    <label for="cameraInput" class="relative inline-flex flex-col items-center justify-center w-40 h-40 bg-[#e5e7eb] rounded-full cursor-pointer overflow-hidden shadow-inner group transition border-4 border-white ring-2 ring-gray-100">
+                        <input type="file" accept="image/*" capture="user" id="cameraInput" class="hidden">
+                        
+                        <img id="photoPreview" class="hidden absolute inset-0 w-full h-full object-cover z-10" />
+                        
+                        <div id="cameraIconOverlay" class="absolute inset-0 flex items-center justify-center bg-black/10 hover:bg-black/20 z-20 transition">
+                            <div class="bg-[#4b5563] rounded-xl p-3 shadow-md">
+                                <i class="fas fa-camera text-white text-2xl"></i>
+                            </div>
+                        </div>
+                    </label>
                 </div>
+                
+                <div class="mb-6">
+                    <label class="block text-black font-bold mb-2 text-sm">Step 3: Location Check</label>
+                    <div id="locationStatusBox" class="flex items-center p-3 rounded-xl border-2 border-transparent bg-gray-50 transition-all">
+                        <div id="statusIcon" class="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center mr-3 flex-shrink-0">
+                            <i class="fas fa-map-marker-alt text-gray-500"></i>
+                        </div>
+                        <div>
+                            <h3 id="statusTitle" class="font-bold text-gray-800 text-sm">Pending Verification</h3>
+                            <p id="statusSubtitle" class="text-xs text-gray-500">Will check GPS on submit.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="submitAttendance()" class="w-full bg-[#007aff] text-white font-bold text-lg py-4 rounded-xl hover:bg-blue-600 transition shadow-md active:scale-[0.98]">
+                    Submit Attendance
+                </button>
             </div>
         </div>
 
-        <div class="overflow-x-auto bg-white border rounded-lg">
-            <table class="min-w-full text-left text-sm font-light">
-                <thead class="border-b font-medium bg-gray-50">
-                    <tr>
-                        <th class="px-4 py-4">Time</th>
-                        <th class="px-4 py-4">Name</th>
-                        <th class="px-4 py-4">Photo</th>
-                        <th class="px-4 py-4">Location (Lat, Lng)</th>
-                    </tr>
-                </thead>
-                <tbody id="attendanceTableBody">
-                    </tbody>
-            </table>
+        <nav class="bg-white border-t flex justify-around p-3 pb-6 fixed bottom-0 w-full z-40 text-xs font-medium text-gray-400">
+            <div class="flex flex-col items-center text-[#007aff]"><i class="fas fa-user text-xl mb-1"></i> Attendance</div>
+            <div class="flex flex-col items-center"><i class="fas fa-history text-xl mb-1"></i> History</div>
+            <div class="flex flex-col items-center"><i class="fas fa-cog text-xl mb-1"></i> Settings</div>
+        </nav>
+    </div>
+
+    <div id="adminView" class="hidden flex-col h-full overflow-y-auto pb-6 bg-[#f0f2f5]">
+        <header class="flex justify-between items-center p-4 bg-[#1e3a8a] text-white shadow-md sticky top-0 z-40">
+            <div class="w-8"></div>
+            <h1 class="text-lg font-bold">Admin Management Portal</h1>
+            <i class="fas fa-user-circle text-2xl"></i>
+        </header>
+
+        <div class="p-4 max-w-2xl mx-auto w-full">
+            <div class="bg-[#e0f2fe] rounded-2xl shadow-sm border border-[#bae6fd] overflow-hidden mb-6">
+                <div class="p-4 border-b border-[#bae6fd] flex justify-between items-center bg-white/50">
+                    <h2 class="font-bold text-gray-900">Geofence Settings</h2>
+                    <div class="flex items-center">
+                        <span class="text-xs text-gray-600 mr-2 font-medium">Active Monitoring</span>
+                        <div class="w-10 h-6 bg-green-400 rounded-full relative"><div class="w-4 h-4 bg-white rounded-full absolute right-1 top-1"></div></div>
+                    </div>
+                </div>
+                
+                <div class="p-4">
+                    <p class="font-bold text-gray-900 mb-1">School Geofence Target</p>
+                    <p class="text-sm text-gray-700 mb-4 font-mono">Lat: <span id="displaySchoolLat">...</span>, Lng: <span id="displaySchoolLng">...</span></p>
+                    
+                    <button onclick="setSchoolToCurrentLocation()" class="w-full bg-[#1e293b] text-white font-semibold py-2.5 rounded-lg mb-2 shadow hover:bg-black transition text-sm">
+                        Set School to My Current GPS
+                    </button>
+                    
+                    <button onclick="toggleManualInput()" class="w-full bg-[#1e3a8a] text-white font-semibold py-2.5 rounded-lg shadow hover:bg-blue-800 transition text-sm">
+                        Manual Coordinates Entry
+                    </button>
+
+                    <div id="manualInputBox" class="hidden mt-3 p-3 bg-white rounded-lg border border-blue-200">
+                        <div class="flex gap-2 mb-2">
+                            <input type="number" id="manualLat" placeholder="Latitude" class="w-1/2 border rounded p-2 text-sm outline-none focus:ring-1 focus:ring-blue-500">
+                            <input type="number" id="manualLng" placeholder="Longitude" class="w-1/2 border rounded p-2 text-sm outline-none focus:ring-1 focus:ring-blue-500">
+                        </div>
+                        <button onclick="setSchoolManually()" class="w-full bg-blue-100 text-blue-700 font-bold py-2 rounded text-sm hover:bg-blue-200">Save</button>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex justify-center mb-4"><div class="w-12 h-1 bg-gray-300 rounded-full"></div></div>
+                <h2 class="font-extrabold text-xl mb-4 text-black">Attendance Log</h2>
+                
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+                    <h3 class="font-bold text-gray-800 mb-4 text-sm">Recent Activity</h3>
+                    
+                    <div id="attendanceCardsContainer" class="flex flex-col gap-3">
+                        </div>
+                    
+                    <button onclick="clearData()" class="w-full mt-4 bg-gray-100 text-gray-500 font-bold py-3 rounded-xl hover:bg-red-50 hover:text-red-500 transition text-sm flex items-center justify-center">
+                        <i class="fas fa-trash-alt mr-2"></i> Clear All Demo Data
+                    </button>
+                </div>
+            </div>
         </div>
-        <button onclick="clearData()" class="mt-4 text-red-500 text-sm font-semibold hover:underline">Clear Demo Data</button>
     </div>
 
     <script>
         const STORAGE_KEY = 'attendance_demo_data';
         const RADIUS_LIMIT_METERS = 10; 
+        let currentView = 'teacher';
 
+        // Initialize
         window.onload = function() {
             updateAdminLocationDisplay();
         };
 
-        function showView(view) {
-            document.getElementById('teacherView').style.display = view === 'teacher' ? 'block' : 'none';
-            document.getElementById('adminView').style.display = view === 'admin' ? 'block' : 'none';
-            document.getElementById('teacherLiveLocation').classList.add('hidden');
+        // UI: Toggle between Teacher and Admin
+        function toggleView() {
+            currentView = currentView === 'teacher' ? 'admin' : 'teacher';
+            document.getElementById('teacherView').style.display = currentView === 'teacher' ? 'flex' : 'none';
+            document.getElementById('adminView').style.display = currentView === 'admin' ? 'flex' : 'none';
             
-            if (view === 'admin') {
+            const btn = document.getElementById('viewSwitcherBtn');
+            btn.innerHTML = currentView === 'teacher' ? 'Switch to Admin 🔄' : 'Switch to Teacher 🔄';
+            
+            if (currentView === 'admin') {
                 loadAdminData();
                 updateAdminLocationDisplay();
             }
+        }
+
+        // UI: Handle Image Preview
+        document.getElementById('cameraInput').addEventListener('change', function(e) {
+            if(e.target.files.length > 0) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const preview = document.getElementById('photoPreview');
+                    preview.src = event.target.result;
+                    preview.classList.remove('hidden');
+                    
+                    // Style the overlay to be more subtle once image is selected
+                    const overlay = document.getElementById('cameraIconOverlay');
+                    overlay.classList.remove('bg-black/10');
+                    overlay.innerHTML = '<div class="bg-black/50 rounded-full p-2 mt-20 shadow-md border border-white/20"><i class="fas fa-camera text-white text-sm"></i></div>';
+                }
+                reader.readAsDataURL(e.target.files[0]);
+            }
+        });
+
+        function toggleManualInput() {
+            const box = document.getElementById('manualInputBox');
+            box.classList.toggle('hidden');
         }
 
         function updateAdminLocationDisplay() {
@@ -133,11 +201,8 @@
             const Δφ = (lat2-lat1) * Math.PI/180;
             const Δλ = (lon2-lon1) * Math.PI/180;
 
-            const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
-                      Math.cos(φ1) * Math.cos(φ2) *
-                      Math.sin(Δλ/2) * Math.sin(Δλ/2);
+            const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ/2) * Math.sin(Δλ/2);
             const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-
             return Math.round(R * c); 
         }
 
@@ -146,48 +211,70 @@
             const nameInput = document.getElementById('teacherName').value.trim();
             const fileInput = document.getElementById('cameraInput');
             
-            document.getElementById('teacherLiveLocation').classList.add('hidden');
-
-            if (!nameInput) { showStatus("Please enter your name.", "red"); return; }
-            if (fileInput.files.length === 0) { showStatus("Please take a photo first.", "red"); return; }
+            if (!nameInput) { updateStatusUI("Error", "Please enter your name.", "red"); return; }
+            if (fileInput.files.length === 0) { updateStatusUI("Error", "Please take a photo.", "red"); return; }
 
             const schoolLat = localStorage.getItem('school_lat');
             const schoolLng = localStorage.getItem('school_lng');
             
             if (!schoolLat || !schoolLng) {
-                showStatus("Error: School location not set. Go to Admin Dashboard to set it.", "red");
+                updateStatusUI("System Error", "School GPS not set by Admin.", "red");
                 return;
             }
 
-            showStatus("Verifying location...", "blue");
+            updateStatusUI("Locating...", "Fetching GPS signal...", "blue");
 
             if ("geolocation" in navigator) {
                 navigator.geolocation.getCurrentPosition(
                     (position) => {
-                        // 1. Fetch exact raw coordinates synchronously
                         const teacherLat = position.coords.latitude;
                         const teacherLng = position.coords.longitude;
                         
-                        // 2. Instantly update the UI to show the coordinates
-                        document.getElementById('teacherLiveLocation').classList.remove('hidden');
-                        document.getElementById('displayTeacherLat').textContent = teacherLat.toFixed(6);
-                        document.getElementById('displayTeacherLng').textContent = teacherLng.toFixed(6);
-
-                        // 3. Immediately calculate distance using old proven logic
                         const distance = calculateDistance(teacherLat, teacherLng, parseFloat(schoolLat), parseFloat(schoolLng));
                         
-                        // 4. Pass or Fail
                         if (distance > RADIUS_LIMIT_METERS) {
-                            showStatus(`Denied: You are ${distance} meters away. Must be within ${RADIUS_LIMIT_METERS}m.`, "red");
+                            updateStatusUI("Access Denied", `${distance}m away. Limit is ${RADIUS_LIMIT_METERS}m.`, "red");
                         } else {
+                            // Passed! Update UI then save
+                            updateStatusUI(`Within ${RADIUS_LIMIT_METERS}m of School`, `Lat: ${teacherLat.toFixed(4)}, Lng: ${teacherLng.toFixed(4)}`, "green");
                             processAndSaveData(nameInput, fileInput.files[0], teacherLat, teacherLng);
                         }
                     },
-                    (error) => { showStatus("Error getting location. Please allow GPS access.", "red"); },
+                    (error) => { updateStatusUI("GPS Failed", "Please enable location services.", "red"); },
                     { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
                 );
             } else {
-                showStatus("Geolocation is not supported by your browser.", "red");
+                updateStatusUI("Error", "Browser does not support GPS.", "red");
+            }
+        }
+
+        // UI: Status Box Updater
+        function updateStatusUI(title, subtitle, state) {
+            const box = document.getElementById('locationStatusBox');
+            const iconBg = document.getElementById('statusIcon');
+            
+            document.getElementById('statusTitle').textContent = title;
+            document.getElementById('statusSubtitle').textContent = subtitle;
+
+            // Reset classes
+            box.className = "flex items-center p-3 rounded-xl border-2 transition-all ";
+            iconBg.className = "w-10 h-10 rounded-full flex items-center justify-center mr-3 flex-shrink-0 ";
+
+            if (state === "red") {
+                box.classList.add("bg-red-50", "border-red-200");
+                iconBg.classList.add("bg-red-100", "text-red-500");
+                iconBg.innerHTML = '<i class="fas fa-times"></i>';
+                document.getElementById('statusTitle').classList.add("text-red-700");
+            } else if (state === "green") {
+                box.classList.add("bg-green-50", "border-green-400");
+                iconBg.classList.add("bg-green-500", "text-white");
+                iconBg.innerHTML = '<i class="fas fa-check"></i>';
+                document.getElementById('statusTitle').className = "font-bold text-sm text-green-800";
+            } else if (state === "blue") {
+                box.classList.add("bg-blue-50", "border-blue-200");
+                iconBg.classList.add("bg-blue-100", "text-blue-500");
+                iconBg.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                document.getElementById('statusTitle').className = "font-bold text-sm text-blue-800";
             }
         }
 
@@ -196,51 +283,72 @@
             const reader = new FileReader();
             reader.onloadend = function() {
                 const base64Image = reader.result;
-                const timestamp = new Date().toLocaleString(); 
+                // Format time like "08:30 AM"
+                const now = new Date();
+                const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-                const newRecord = { name: name, timestamp: timestamp, lat: lat, lng: lng, image: base64Image };
+                const newRecord = { name: name, time: timeString, lat: lat, lng: lng, image: base64Image };
                 
                 let existingData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
                 existingData.push(newRecord);
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(existingData));
-
-                showStatus(`Success! Attendance marked. Distance verified.`, "green");
                 
-                document.getElementById('teacherName').value = "";
-                document.getElementById('cameraInput').value = "";
+                // Clear inputs after 2 seconds so user can see success state
+                setTimeout(() => {
+                    document.getElementById('teacherName').value = "";
+                    document.getElementById('cameraInput').value = "";
+                    document.getElementById('photoPreview').classList.add('hidden');
+                    
+                    const overlay = document.getElementById('cameraIconOverlay');
+                    overlay.classList.add('bg-black/10');
+                    overlay.innerHTML = '<div class="bg-[#4b5563] rounded-xl p-3 shadow-md"><i class="fas fa-camera text-white text-2xl"></i></div>';
+                    
+                    updateStatusUI("Pending Verification", "Will check GPS on submit.", "default");
+                    
+                    const box = document.getElementById('locationStatusBox');
+                    box.className = "flex items-center p-3 rounded-xl border-2 border-transparent bg-gray-50 transition-all";
+                    document.getElementById('statusIcon').className = "w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center mr-3 flex-shrink-0 text-gray-500";
+                    document.getElementById('statusIcon').innerHTML = '<i class="fas fa-map-marker-alt"></i>';
+                    document.getElementById('statusTitle').className = "font-bold text-gray-800 text-sm";
+                    
+                    alert("Attendance Successfully Logged!");
+                }, 2000);
             }
             reader.readAsDataURL(file);
         }
 
         // --- ADMIN FUNCTIONS ---
         function loadAdminData() {
-            const tableBody = document.getElementById('attendanceTableBody');
-            tableBody.innerHTML = ""; 
+            const container = document.getElementById('attendanceCardsContainer');
+            container.innerHTML = ""; 
             
             const data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
             if (data.length === 0) {
-                tableBody.innerHTML = "<tr><td colspan='4' class='px-4 py-4 text-center text-gray-500'>No attendance records yet.</td></tr>";
+                container.innerHTML = "<p class='text-center text-gray-400 text-sm py-4'>No recent activity.</p>";
                 return;
             }
 
             data.reverse().forEach(record => {
-                const row = document.createElement('tr');
-                row.className = "border-b hover:bg-gray-50";
+                // Build the custom card HTML matching the design
+                const card = document.createElement('div');
+                card.className = "bg-white border rounded-xl shadow-sm p-3 flex items-center gap-3";
                 
-                // Fixed Google Maps Link
-                row.innerHTML = `
-                    <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">${record.timestamp}</td>
-                    <td class="px-4 py-4 font-bold text-gray-800">${record.name}</td>
-                    <td class="px-4 py-4">
-                        <img src="${record.image}" alt="Selfie" class="h-12 w-12 object-cover rounded shadow border">
-                    </td>
-                    <td class="px-4 py-4 whitespace-nowrap text-sm text-blue-600">
-                        <a href="https://www.google.com/maps?q=${record.lat},${record.lng}" target="_blank" class="hover:underline font-mono">
-                            ${record.lat.toFixed(5)}, ${record.lng.toFixed(5)}
-                        </a>
-                    </td>
+                card.innerHTML = `
+                    <img src="${record.image}" alt="Profile" class="w-14 h-14 rounded-full object-cover border border-gray-200 shadow-sm flex-shrink-0">
+                    <div class="flex-1">
+                        <div class="flex justify-between items-start">
+                            <h4 class="font-bold text-gray-900 text-sm leading-tight">${record.name}</h4>
+                        </div>
+                        <p class="text-xs text-gray-500 mb-0.5">${record.time}</p>
+                        <p class="text-[0.65rem] text-gray-500 font-mono bg-gray-50 px-1 py-0.5 rounded inline-block mb-1">
+                            Lat: ${record.lat.toFixed(4)}, Lng: ${record.lng.toFixed(4)}
+                        </p>
+                        <div class="flex items-center text-[#22c55e] font-semibold text-xs">
+                            <i class="fas fa-check-circle mr-1"></i> Check-in
+                        </div>
+                    </div>
                 `;
-                tableBody.appendChild(row);
+                container.appendChild(card);
             });
         }
 
@@ -254,7 +362,7 @@
             localStorage.setItem('school_lng', lng);
             
             updateAdminLocationDisplay(); 
-            alert(`✅ Manual Location Saved!\n\nSchool is now set to:\nLatitude: ${lat}\nLongitude: ${lng}`);
+            toggleManualInput();
             
             document.getElementById('manualLat').value = '';
             document.getElementById('manualLng').value = '';
@@ -266,7 +374,6 @@
                     localStorage.setItem('school_lat', pos.coords.latitude);
                     localStorage.setItem('school_lng', pos.coords.longitude);
                     updateAdminLocationDisplay(); 
-                    alert("✅ Location Saved! School is set to your exact current GPS location.");
                 },
                 (err) => alert("Could not get location. Make sure GPS is enabled."),
                 { enableHighAccuracy: true }
@@ -274,16 +381,10 @@
         }
 
         function clearData() {
-            if(confirm("Delete all data?")) {
+            if(confirm("Are you sure you want to delete all log data?")) {
                 localStorage.removeItem(STORAGE_KEY);
                 loadAdminData();
             }
-        }
-
-        function showStatus(msg, color) {
-            const statusMsg = document.getElementById('statusMessage');
-            statusMsg.textContent = msg;
-            statusMsg.className = `mt-4 text-sm font-bold text-${color}-600`;
         }
     </script>
 </body>
